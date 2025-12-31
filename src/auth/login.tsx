@@ -1,34 +1,96 @@
-import React from "react";
+// client/src/auth/Login.tsx
+import { useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 
-const loginPage = () => {
+const LoginPage = () => {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  // const [loading, setLoading] = useState();
+  const [errorMessage, setErrorMessage] = useState("");
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setErrorMessage("");
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      setErrorMessage(error.message);
+    } else {
+      navigate("/dashboard");
+    }
+
+    console.log(data);
+  };
+
   return (
     <main className="h-screen w-full flex items-center justify-center">
-      <section className="h-3/5 w-2/7 border rounded-md border-gray-300 flex flex-col items-center py-20 px-7 gap-15">
+      <section className="h-3/5 w-2/7 border rounded-md border-gray-300 flex flex-col items-center py-20 px-10 gap-15">
         <h1 className="text-2xl m-2">Sign in</h1>
 
-        <form className="h-5/10 w-full flex flex-col justify-center">
-          <div className="flex flex-col ">
-            <Label className="flex flex-col">
-              Email
-              <Input type="email" name="email" required />
-            </Label>
+        <form
+          className="h-8/10 w-full flex flex-col justify-center"
+          onSubmit={handleSubmit}
+        >
+          <div className="flex flex-col gap-1">
+            <Label className="flex flex-col self-start mx-0.5">Email</Label>
+            <Input
+              type="email"
+              value={email}
+              name="email"
+              onChange={(e) => setEmail(e.target.value)}
+              className="mb-4"
+              required
+            />
 
-            <Label className="flex flex-col my-2">
+            <Label className="flex flex-col self-start mx-0.5 mt-4">
               Password
-              <Input type="password" name="password" required />
             </Label>
+            <Input
+              type="password"
+              value={password}
+              name="password"
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
           </div>
 
-          <Button type="submit" className="w-3/10 my-5 self-end">
-            Sign in
-          </Button>
+          <div className="w-full flex justify-between items-center my-4">
+            <Link to="/auth/forgot" className="text-blue-500 text-sm mx-1">
+              Forgot password?
+            </Link>
+            <p
+              className={`text-red-700 text-xs mx-2 ${
+                errorMessage ? "visible" : "invisible"
+              }`}
+            >
+              {errorMessage || ""}
+            </p>
+          </div>
+
+          <div className="mt-auto flex justify-between">
+            <p className="mt-auto mb-2 mx-1">
+              <Link to="/auth/signup" className="text-blue-500 text-sm">
+                Create account
+              </Link>
+            </p>
+
+            <Button type="submit" className="w-3/10 cursor-pointer">
+              Sign in
+            </Button>
+          </div>
         </form>
       </section>
     </main>
   );
 };
 
-export default loginPage;
+export default LoginPage;
