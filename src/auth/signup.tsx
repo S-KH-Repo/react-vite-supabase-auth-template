@@ -1,7 +1,7 @@
 // client/src/auth/Signup.tsx
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Link } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -9,15 +9,35 @@ import { Input } from "@/components/ui/input";
 const SignupPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  // const [loading, setLoading] = useState();
-  // const [error, setError] = useState();
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    await supabase.auth.signUp({
-      email,
-      password,
-    });
+    if (loading) return;
+
+    setErrorMessage("");
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+      } else {
+        const from = location.state?.from?.pathname || "/auth/login";
+        navigate(from, { replace: true });
+      }
+    } catch {
+      setErrorMessage("Network error. Try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -52,15 +72,29 @@ const SignupPage = () => {
             />
           </div>
 
-          <div className="mt-auto flex justify-between">
-            <p className="mt-auto mb-2 mx-1">
-              <Link to="/auth/login" className="text-blue-500 text-sm">
-                Login
-              </Link>
+          <div className="w-full flex justify-between items-center my-4">
+            <Link to="/auth/forgot" className="text-blue-500 text-sm mx-1">
+              Forgot password?
+            </Link>
+            <p
+              className={`text-red-700 text-xs mx-2 ${
+                errorMessage ? "visible" : "invisible"
+              }`}
+            >
+              {errorMessage || ""}
             </p>
+          </div>
 
-            <Button type="submit" className="w-3/10 cursor-pointer">
-              Sign up
+          <div className="mt-auto flex justify-between items-center">
+            <Link to="/auth/login" className="text-blue-500 text-sm mx-1">
+              Login using your account
+            </Link>
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-3/10 cursor-pointer"
+            >
+              {loading ? "Signing up..." : "Sign up"}
             </Button>
           </div>
         </form>

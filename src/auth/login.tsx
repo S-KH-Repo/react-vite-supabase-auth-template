@@ -1,7 +1,7 @@
 // client/src/auth/Login.tsx
 import { useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -9,26 +9,35 @@ import { Input } from "@/components/ui/input";
 const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  // const [loading, setLoading] = useState();
+  const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const location = useLocation();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
+
     setErrorMessage("");
+    setLoading(true);
 
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
 
-    if (error) {
-      setErrorMessage(error.message);
-    } else {
-      navigate("/dashboard");
+      if (error) {
+        setErrorMessage(error.message);
+      } else {
+        const from = location.state?.from?.pathname || "/dashboard";
+        navigate(from, { replace: true });
+      }
+    } catch {
+      setErrorMessage("Network error. Try again.");
+    } finally {
+      setLoading(false);
     }
-
-    console.log(data);
   };
 
   return (
@@ -83,8 +92,12 @@ const LoginPage = () => {
               </Link>
             </p>
 
-            <Button type="submit" className="w-3/10 cursor-pointer">
-              Sign in
+            <Button
+              type="submit"
+              disabled={loading}
+              className="w-3/10 cursor-pointer"
+            >
+              {loading ? "Signing in..." : "Sign in"}
             </Button>
           </div>
         </form>
